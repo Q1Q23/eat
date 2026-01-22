@@ -1,0 +1,1118 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>今天吃什么 - 智能美食推荐</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Awesome 图标 -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#FF577F',
+                        secondary: '#4361EE',
+                        neutral: '#F8F9FA',
+                        dark: '#2D3748',
+                        light: '#FFFFFF',
+                        muted: '#9CA3AF',
+                        success: '#10B981',
+                        warning: '#F59E0B'
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', 'sans-serif'],
+                    },
+                    boxShadow: {
+                        'card': '0 10px 15px -3px rgba(0, 0, 0, 0.05), 0 4px 6px -2px rgba(0, 0, 0, 0.03)',
+                        'card-hover': '0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04)',
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style type="text/tailwindcss">
+        @layer utilities {
+            .content-auto {
+                content-visibility: auto;
+            }
+            .text-shadow {
+                text-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            }
+            .bg-gradient-card {
+                background: linear-gradient(135deg, var(--tw-gradient-from) 0%, var(--tw-gradient-to) 100%);
+            }
+            .animate-float {
+                animation: float 3s ease-in-out infinite;
+            }
+            .animate-pulse-slow {
+                animation: pulse 4s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+            }
+            .scrollbar-hide::-webkit-scrollbar {
+                display: none;
+            }
+            .scrollbar-hide {
+                -ms-overflow-style: none;
+                scrollbar-width: none;
+            }
+            @keyframes float {
+                0%, 100% { transform: translateY(0); }
+                50% { transform: translateY(-10px); }
+            }
+        }
+    </style>
+</head>
+<body class="bg-neutral min-h-screen font-sans text-dark antialiased">
+<!-- 导航栏 -->
+<nav class="bg-white/95 backdrop-blur-md shadow-sm fixed w-full z-50 transition-all duration-300" id="navbar">
+    <div class="container mx-auto px-4 sm:px-6 lg:px-8 py-4 flex justify-between items-center">
+        <div class="flex items-center space-x-3">
+            <div class="w-10 h-10 rounded-full bg-gradient-to-r from-primary to-secondary flex items-center justify-center">
+                <i class="fa-solid fa-utensils text-white text-lg"></i>
+            </div>
+            <h1 class="text-xl font-bold text-dark tracking-tight">今天吃什么</h1>
+        </div>
+        <div class="hidden md:flex items-center space-x-8">
+            <a href="#home" class="text-dark hover:text-primary transition-colors duration-200 font-medium">首页</a>
+            <a href="#recommend" class="text-dark hover:text-primary transition-colors duration-200 font-medium">热门推荐</a>
+            <a href="#food-library" class="text-dark hover:text-primary transition-colors duration-200 font-medium">美食库</a>
+            <a href="#collection" class="text-dark hover:text-primary transition-colors duration-200 font-medium">我的收藏</a>
+            <a href="#history" class="text-dark hover:text-primary transition-colors duration-200 font-medium">历史记录</a>
+            <a href="#settings" class="text-dark hover:text-primary transition-colors duration-200 font-medium">个性化</a>
+        </div>
+        <div class="flex items-center space-x-4">
+            <button id="search-btn" class="text-dark hover:text-primary transition-colors p-2 rounded-full hover:bg-primary/5">
+                <i class="fa-solid fa-search"></i>
+            </button>
+            <button class="md:hidden text-dark hover:text-primary transition-colors" id="mobile-menu-btn">
+                <i class="fa-solid fa-bars text-xl"></i>
+            </button>
+        </div>
+    </div>
+    <!-- 移动端菜单 -->
+    <div id="mobile-menu" class="md:hidden hidden bg-white border-t border-gray-100 py-4 px-6 shadow-md">
+        <div class="flex flex-col space-y-4">
+            <a href="#home" class="text-dark hover:text-primary transition-colors py-2">首页</a>
+            <a href="#recommend" class="text-dark hover:text-primary transition-colors py-2">热门推荐</a>
+            <a href="#food-library" class="text-dark hover:text-primary transition-colors py-2">美食库</a>
+            <a href="#collection" class="text-dark hover:text-primary transition-colors py-2">我的收藏</a>
+            <a href="#history" class="text-dark hover:text-primary transition-colors py-2">历史记录</a>
+            <a href="#settings" class="text-dark hover:text-primary transition-colors py-2">个性化</a>
+        </div>
+    </div>
+</nav>
+
+<!-- 搜索弹窗 -->
+<div id="search-modal" class="fixed inset-0 bg-black/50 z-50 hidden flex items-center justify-center backdrop-blur-sm">
+    <div class="bg-white rounded-xl w-full max-w-md mx-4 p-6 shadow-card-hover">
+        <div class="flex justify-between items-center mb-4">
+            <h3 class="text-lg font-bold">搜索美食</h3>
+            <button id="close-search" class="text-muted hover:text-dark transition-colors">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+        </div>
+        <div class="relative mb-4">
+            <input type="text" id="search-input" placeholder="输入美食名称或关键词..."
+                   class="w-full p-3 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary">
+            <button id="do-search" class="absolute right-3 top-1/2 -translate-y-1/2 text-primary">
+                <i class="fa-solid fa-search"></i>
+            </button>
+        </div>
+        <div class="mb-2">
+            <p class="text-sm text-muted mb-2">热门搜索</p>
+            <div class="flex flex-wrap gap-2">
+                <span class="text-xs bg-gray-100 hover:bg-primary/10 hover:text-primary text-muted px-3 py-1 rounded-full cursor-pointer transition-colors search-hot-tag" data-tag="火锅">火锅</span>
+                <span class="text-xs bg-gray-100 hover:bg-primary/10 hover:text-primary text-muted px-3 py-1 rounded-full cursor-pointer transition-colors search-hot-tag" data-tag="奶茶">奶茶</span>
+                <span class="text-xs bg-gray-100 hover:bg-primary/10 hover:text-primary text-muted px-3 py-1 rounded-full cursor-pointer transition-colors search-hot-tag" data-tag="炸鸡">炸鸡</span>
+                <span class="text-xs bg-gray-100 hover:bg-primary/10 hover:text-primary text-muted px-3 py-1 rounded-full cursor-pointer transition-colors search-hot-tag" data-tag="酸菜鱼">酸菜鱼</span>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 首页hero区域 -->
+<section id="home" class="pt-32 pb-24 px-4 sm:px-6 lg:px-8">
+    <div class="container mx-auto max-w-4xl text-center">
+        <h2 class="text-[clamp(2.5rem,8vw,4rem)] font-bold text-dark mb-6 leading-tight text-shadow">
+            告别<span class="text-primary">选择困难</span>
+        </h2>
+        <p class="text-lg sm:text-xl text-muted mb-10 max-w-2xl mx-auto">
+            每天纠结吃什么？我们为你准备了超30种美食推荐，一键解决你的用餐烦恼
+        </p>
+
+        <button id="random-recommend-btn" class="bg-gradient-to-r from-primary to-secondary hover:from-primary/90 hover:to-secondary/90 text-white font-bold py-4 px-10 rounded-full transition-all transform hover:scale-105 hover:shadow-lg active:scale-95 focus:outline-none focus:ring-2 focus:ring-primary/50 mb-16">
+            <i class="fa-solid fa-dice mr-3"></i>立刻随机推荐
+        </button>
+
+        <!-- 快速选择区域 -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-6 gap-4 sm:gap-6">
+            <div class="bg-white rounded-xl p-4 sm:p-6 text-center hover:shadow-card-hover transition-all duration-300 cursor-pointer transform hover:-translate-y-1 border border-gray-100" data-type="快餐">
+                <div class="w-12 h-12 mx-auto mb-3 sm:mb-4 rounded-full bg-primary/10 flex items-center justify-center">
+                    <i class="fa-solid fa-burger text-primary text-xl sm:text-2xl"></i>
+                </div>
+                <p class="font-medium text-sm sm:text-base">快餐</p>
+            </div>
+            <div class="bg-white rounded-xl p-4 sm:p-6 text-center hover:shadow-card-hover transition-all duration-300 cursor-pointer transform hover:-translate-y-1 border border-gray-100" data-type="正餐">
+                <div class="w-12 h-12 mx-auto mb-3 sm:mb-4 rounded-full bg-secondary/10 flex items-center justify-center">
+                    <i class="fa-solid fa-bowl-rice text-secondary text-xl sm:text-2xl"></i>
+                </div>
+                <p class="font-medium text-sm sm:text-base">正餐</p>
+            </div>
+            <div class="bg-white rounded-xl p-4 sm:p-6 text-center hover:shadow-card-hover transition-all duration-300 cursor-pointer transform hover:-translate-y-1 border border-gray-100" data-type="小吃">
+                <div class="w-12 h-12 mx-auto mb-3 sm:mb-4 rounded-full bg-green-100 flex items-center justify-center">
+                    <i class="fa-solid fa-dumpling text-green-500 text-xl sm:text-2xl"></i>
+                </div>
+                <p class="font-medium text-sm sm:text-base">小吃</p>
+            </div>
+            <div class="bg-white rounded-xl p-4 sm:p-6 text-center hover:shadow-card-hover transition-all duration-300 cursor-pointer transform hover:-translate-y-1 border border-gray-100" data-type="甜品">
+                <div class="w-12 h-12 mx-auto mb-3 sm:mb-4 rounded-full bg-pink-100 flex items-center justify-center">
+                    <i class="fa-solid fa-ice-cream text-pink-500 text-xl sm:text-2xl"></i>
+                </div>
+                <p class="font-medium text-sm sm:text-base">甜品</p>
+            </div>
+            <div class="bg-white rounded-xl p-4 sm:p-6 text-center hover:shadow-card-hover transition-all duration-300 cursor-pointer transform hover:-translate-y-1 border border-gray-100" data-type="汤品">
+                <div class="w-12 h-12 mx-auto mb-3 sm:mb-4 rounded-full bg-blue-100 flex items-center justify-center">
+                    <i class="fa-solid fa-mug-saucer text-blue-500 text-xl sm:text-2xl"></i>
+                </div>
+                <p class="font-medium text-sm sm:text-base">汤品</p>
+            </div>
+            <div class="bg-white rounded-xl p-4 sm:p-6 text-center hover:shadow-card-hover transition-all duration-300 cursor-pointer transform hover:-translate-y-1 border border-gray-100" data-type="烧烤">
+                <div class="w-12 h-12 mx-auto mb-3 sm:mb-4 rounded-full bg-orange-100 flex items-center justify-center">
+                    <i class="fa-solid fa-fire text-orange-500 text-xl sm:text-2xl"></i>
+                </div>
+                <p class="font-medium text-sm sm:text-base">烧烤</p>
+            </div>
+        </div>
+
+        <!-- 今日热门排行 -->
+        <div class="mt-20 max-w-3xl mx-auto">
+            <h3 class="text-xl font-bold mb-6 text-left">今日热门美食排行</h3>
+            <div class="bg-white rounded-xl shadow-card border border-gray-100 overflow-hidden">
+                <div class="overflow-x-auto scrollbar-hide">
+                    <table class="w-full text-sm">
+                        <thead class="bg-gray-50">
+                        <tr>
+                            <th class="py-3 px-4 text-left w-16">排名</th>
+                            <th class="py-3 px-4 text-left">美食名称</th>
+                            <th class="py-3 px-4 text-left">类型</th>
+                            <th class="py-3 px-4 text-left hidden sm:table-cell">热度</th>
+                        </tr>
+                        </thead>
+                        <tbody id="rank-list">
+                        <!-- 排行数据动态生成 -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- 热门推荐区域 -->
+<section id="recommend" class="py-20 px-4 sm:px-6 lg:px-8 bg-gradient-to-b from-white to-neutral">
+    <div class="container mx-auto max-w-6xl">
+        <div class="text-center mb-16">
+            <h2 class="text-3xl sm:text-4xl font-bold text-dark mb-4">热门推荐</h2>
+            <p class="text-muted max-w-2xl mx-auto">精选人气美食，总有一款适合你</p>
+        </div>
+
+        <div id="recommend-food-list" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-8">
+            <!-- 推荐内容会通过JS动态生成 -->
+        </div>
+    </div>
+</section>
+
+<!-- 美食库区域 -->
+<section id="food-library" class="py-20 px-4 sm:px-6 lg:px-8">
+    <div class="container mx-auto max-w-6xl">
+        <div class="text-center mb-12">
+            <h2 class="text-3xl sm:text-4xl font-bold text-dark mb-4">美食库</h2>
+            <p class="text-muted max-w-2xl mx-auto">海量美食任你挑选，按分类快速查找</p>
+        </div>
+
+        <!-- 高级筛选控件 -->
+        <div class="bg-white rounded-xl p-6 shadow-card border border-gray-100 mb-10">
+            <div class="flex flex-wrap gap-4 items-center">
+                <div class="flex flex-wrap gap-3 flex-1">
+                    <button class="filter-btn active bg-primary text-white px-5 py-2 rounded-full shadow-sm hover:shadow transition-all" data-filter="all">全部</button>
+                    <button class="filter-btn bg-white text-dark px-5 py-2 rounded-full shadow-sm hover:shadow hover:bg-primary/5 transition-all" data-filter="快餐">快餐</button>
+                    <button class="filter-btn bg-white text-dark px-5 py-2 rounded-full shadow-sm hover:shadow hover:bg-primary/5 transition-all" data-filter="正餐">正餐</button>
+                    <button class="filter-btn bg-white text-dark px-5 py-2 rounded-full shadow-sm hover:shadow hover:bg-primary/5 transition-all" data-filter="小吃">小吃</button>
+                    <button class="filter-btn bg-white text-dark px-5 py-2 rounded-full shadow-sm hover:shadow hover:bg-primary/5 transition-all" data-filter="甜品">甜品</button>
+                    <button class="filter-btn bg-white text-dark px-5 py-2 rounded-full shadow-sm hover:shadow hover:bg-primary/5 transition-all" data-filter="汤品">汤品</button>
+                    <button class="filter-btn bg-white text-dark px-5 py-2 rounded-full shadow-sm hover:shadow hover:bg-primary/5 transition-all" data-filter="烧烤">烧烤</button>
+                </div>
+                <div class="flex gap-3">
+                    <select id="price-filter" class="p-2 border border-gray-200 rounded-lg text-sm focus:outline-none focus:ring-1 focus:ring-primary">
+                        <option value="all">全部价格</option>
+                        <option value="cheap">经济实惠</option>
+                        <option value="middle">中等价位</option>
+                        <option value="high">高端品质</option>
+                    </select>
+                    <select id="taste-filter" class="p-2 border border-gray-200 rounded-lg text-sm focus:outline-none focus:ring-1 focus:ring-primary">
+                        <option value="all">全部口味</option>
+                        <option value="辣">辣</option>
+                        <option value="甜">甜</option>
+                        <option value="咸">咸</option>
+                        <option value="酸">酸</option>
+                        <option value="清淡">清淡</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+
+        <!-- 美食列表 -->
+        <div id="food-library-list" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-8">
+            <!-- 美食库内容会通过JS动态生成 -->
+        </div>
+    </div>
+</section>
+
+<!-- 我的收藏区域 -->
+<section id="collection" class="py-20 px-4 sm:px-6 lg:px-8 bg-neutral">
+    <div class="container mx-auto max-w-6xl">
+        <div class="text-center mb-12">
+            <h2 class="text-3xl sm:text-4xl font-bold text-dark mb-4">我的收藏</h2>
+            <p class="text-muted max-w-2xl mx-auto">收藏你喜欢的美食，下次快速找到它</p>
+        </div>
+
+        <div id="collection-list" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-8">
+            <!-- 收藏内容动态生成 -->
+            <div class="col-span-full text-center py-16">
+                <div class="w-20 h-20 mx-auto mb-4 rounded-full bg-gray-100 flex items-center justify-center">
+                    <i class="fa-solid fa-bookmark text-muted text-3xl"></i>
+                </div>
+                <p class="text-muted">暂无收藏的美食，快去美食库收藏吧</p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- 历史记录区域 -->
+<section id="history" class="py-20 px-4 sm:px-6 lg:px-8">
+    <div class="container mx-auto max-w-6xl">
+        <div class="text-center mb-12">
+            <h2 class="text-3xl sm:text-4xl font-bold text-dark mb-4">历史记录</h2>
+            <p class="text-muted max-w-2xl mx-auto">查看你之前推荐过的美食</p>
+        </div>
+
+        <div class="bg-white rounded-xl shadow-card border border-gray-100 overflow-hidden">
+            <div class="p-4 flex justify-between items-center border-b border-gray-100">
+                <h3 class="font-medium">推荐历史</h3>
+                <button id="clear-history" class="text-xs text-muted hover:text-primary transition-colors">
+                    清空历史
+                </button>
+            </div>
+            <div class="overflow-x-auto scrollbar-hide">
+                <table class="w-full text-sm">
+                    <thead class="bg-gray-50">
+                    <tr>
+                        <th class="py-3 px-4 text-left">美食名称</th>
+                        <th class="py-3 px-4 text-left">类型</th>
+                        <th class="py-3 px-4 text-left">口味</th>
+                        <th class="py-3 px-4 text-left">推荐时间</th>
+                        <th class="py-3 px-4 text-left w-24">操作</th>
+                    </tr>
+                    </thead>
+                    <tbody id="history-list">
+                    <tr>
+                        <td colspan="5" class="py-8 text-center text-muted">暂无推荐历史</td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- 设置区域 -->
+<section id="settings" class="py-20 px-4 sm:px-6 lg:px-8 bg-neutral">
+    <div class="container mx-auto max-w-3xl">
+        <div class="text-center mb-12">
+            <h2 class="text-3xl sm:text-4xl font-bold text-dark mb-4">个性化设置</h2>
+            <p class="text-muted max-w-2xl mx-auto">根据你的口味偏好，定制专属推荐</p>
+        </div>
+
+        <div class="bg-white rounded-2xl p-8 shadow-card border border-gray-100">
+            <div class="mb-8">
+                <label class="block text-dark font-medium mb-4 text-left">口味偏好</label>
+                <div class="flex flex-wrap gap-4">
+                    <label class="inline-flex items-center cursor-pointer group">
+                        <input type="checkbox" class="form-checkbox text-primary rounded w-5 h-5 group-hover:ring-1 group-hover:ring-primary/30 transition-all" value="辣" id="taste-spicy">
+                        <span class="ml-2 text-dark group-hover:text-primary transition-colors">辣</span>
+                    </label>
+                    <label class="inline-flex items-center cursor-pointer group">
+                        <input type="checkbox" class="form-checkbox text-primary rounded w-5 h-5 group-hover:ring-1 group-hover:ring-primary/30 transition-all" value="甜" id="taste-sweet">
+                        <span class="ml-2 text-dark group-hover:text-primary transition-colors">甜</span>
+                    </label>
+                    <label class="inline-flex items-center cursor-pointer group">
+                        <input type="checkbox" class="form-checkbox text-primary rounded w-5 h-5 group-hover:ring-1 group-hover:ring-primary/30 transition-all" value="咸" id="taste-salty">
+                        <span class="ml-2 text-dark group-hover:text-primary transition-colors">咸</span>
+                    </label>
+                    <label class="inline-flex items-center cursor-pointer group">
+                        <input type="checkbox" class="form-checkbox text-primary rounded w-5 h-5 group-hover:ring-1 group-hover:ring-primary/30 transition-all" value="酸" id="taste-sour">
+                        <span class="ml-2 text-dark group-hover:text-primary transition-colors">酸</span>
+                    </label>
+                    <label class="inline-flex items-center cursor-pointer group">
+                        <input type="checkbox" class="form-checkbox text-primary rounded w-5 h-5 group-hover:ring-1 group-hover:ring-primary/30 transition-all" value="清淡" id="taste-light">
+                        <span class="ml-2 text-dark group-hover:text-primary transition-colors">清淡</span>
+                    </label>
+                </div>
+            </div>
+
+            <div class="mb-8">
+                <label class="block text-dark font-medium mb-4 text-left">价格区间偏好</label>
+                <select id="price-prefer" class="w-full p-3 border border-gray-200 rounded-lg bg-white text-dark focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary transition-all">
+                    <option value="all">不限</option>
+                    <option value="cheap">优先经济实惠 (≤30元)</option>
+                    <option value="middle">优先中等价位 (30-80元)</option>
+                    <option value="high">优先高端品质 (>80元)</option>
+                </select>
+            </div>
+
+            <div class="mb-8">
+                <label class="block text-dark font-medium mb-4 text-left">用餐场景偏好</label>
+                <div class="flex flex-wrap gap-4">
+                    <label class="inline-flex items-center cursor-pointer group">
+                        <input type="radio" name="scene" class="form-radio text-primary w-5 h-5 group-hover:ring-1 group-hover:ring-primary/30 transition-all" value="单人" id="scene-single">
+                        <span class="ml-2 text-dark group-hover:text-primary transition-colors">单人餐</span>
+                    </label>
+                    <label class="inline-flex items-center cursor-pointer group">
+                        <input type="radio" name="scene" class="form-radio text-primary w-5 h-5 group-hover:ring-1 group-hover:ring-primary/30 transition-all" value="双人" id="scene-double">
+                        <span class="ml-2 text-dark group-hover:text-primary transition-colors">双人餐</span>
+                    </label>
+                    <label class="inline-flex items-center cursor-pointer group">
+                        <input type="radio" name="scene" class="form-radio text-primary w-5 h-5 group-hover:ring-1 group-hover:ring-primary/30 transition-all" value="多人" id="scene-group">
+                        <span class="ml-2 text-dark group-hover:text-primary transition-colors">多人聚餐</span>
+                    </label>
+                </div>
+            </div>
+
+            <div class="mb-8">
+                <label class="block text-dark font-medium mb-4 text-left">推荐设置</label>
+                <div class="flex items-center gap-2">
+                    <input type="checkbox" id="avoid-repeat" class="form-checkbox text-primary rounded w-5 h-5">
+                    <label for="avoid-repeat" class="text-dark cursor-pointer">避免重复推荐历史记录中的美食</label>
+                </div>
+            </div>
+
+            <button id="save-settings" class="w-full bg-gradient-to-r from-primary to-secondary hover:from-primary/90 hover:to-secondary/90 text-white font-bold py-3 px-6 rounded-lg transition-all shadow-sm hover:shadow transform hover:-translate-y-1 active:translate-y-0">
+                保存个性化设置
+            </button>
+        </div>
+    </div>
+</section>
+
+<!-- 页脚 -->
+<footer class="bg-dark text-white py-12 px-4 sm:px-6 lg:px-8">
+    <div class="container mx-auto text-center">
+        <div class="flex justify-center items-center space-x-3 mb-6">
+            <div class="w-10 h-10 rounded-full bg-white/10 flex items-center justify-center">
+                <i class="fa-solid fa-utensils text-white text-lg"></i>
+            </div>
+            <h3 class="text-xl font-bold">今天吃什么</h3>
+        </div>
+        <p class="text-gray-400 mb-6 max-w-md mx-auto">让选择不再困难，让每一餐都充满期待与美味</p>
+        <div class="flex justify-center space-x-6 mb-8">
+            <a href="#" class="text-gray-400 hover:text-white transition-colors"><i class="fa-solid fa-share-nodes"></i></a>
+            <a href="#" class="text-gray-400 hover:text-white transition-colors"><i class="fa-solid fa-heart"></i></a>
+            <a href="#" class="text-gray-400 hover:text-white transition-colors"><i class="fa-solid fa-star"></i></a>
+        </div>
+        <p class="text-gray-500 text-sm">© 2026 今天吃什么 版权所有</p>
+    </div>
+</footer>
+
+<!-- 推荐结果弹窗 -->
+<div id="result-modal" class="fixed inset-0 bg-black/50 flex items-center justify-center z-50 hidden backdrop-blur-sm">
+    <div class="bg-white rounded-2xl p-8 sm:p-10 max-w-md w-full mx-4 transform transition-all scale-95 opacity-0 shadow-card-hover" id="modal-content">
+        <div class="text-center">
+            <div class="w-20 h-20 mx-auto mb-6 rounded-full bg-primary/10 flex items-center justify-center animate-float">
+                <i class="fa-solid fa-star text-primary text-3xl"></i>
+            </div>
+            <h3 class="text-2xl font-bold text-dark mb-3" id="modal-food-name">推荐：番茄鸡蛋面</h3>
+            <p class="text-muted mb-6" id="modal-food-desc">适合日常食用的暖心面食，暖胃又暖心</p>
+            <div class="flex justify-center items-center space-x-3 mb-8" id="modal-food-tags">
+                <span class="bg-gray-100 rounded-full px-3 py-1 text-sm">#正餐</span>
+                <span class="bg-gray-100 rounded-full px-3 py-1 text-sm">#清淡</span>
+                <span class="bg-gray-100 rounded-full px-3 py-1 text-sm">#经济实惠</span>
+            </div>
+            <div class="flex gap-3">
+                <button id="collect-food" class="flex-1 bg-white border border-primary text-primary font-medium py-3 px-6 rounded-lg transition-all hover:bg-primary/5">
+                    <i class="fa-solid fa-bookmark mr-2"></i>收藏
+                </button>
+                <button id="close-modal" class="flex-1 bg-primary hover:bg-primary/90 text-white font-bold py-3 px-6 rounded-lg transition-all shadow-sm hover:shadow transform hover:-translate-y-1 active:translate-y-0">
+                    就选它啦！
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 提示弹窗 -->
+<div id="toast" class="fixed top-20 right-6 bg-dark text-white px-4 py-2 rounded-lg shadow-lg z-50 hidden transform transition-all duration-300 translate-x-full">
+    <span id="toast-text">操作成功</span>
+</div>
+
+<script>
+    // ========== 核心数据 ==========
+    // 扩充版美食数据库（30+种美食）
+    const foodDatabase = [
+        // 快餐类
+        { name: "汉堡套餐", type: "快餐", taste: ["咸", "香"], price: "middle", desc: "经典快餐，方便快捷，适合赶时间的午餐", heat: 85, scene: ["单人"] },
+        { name: "炸鸡", type: "快餐", taste: ["咸", "香"], price: "middle", desc: "外酥里嫩，搭配冰可乐绝佳", heat: 95, scene: ["单人", "双人"] },
+        { name: "卤肉饭", type: "快餐", taste: ["咸", "香"], price: "cheap", desc: "米饭杀手，卤肉汁拌米饭超满足", heat: 90, scene: ["单人"] },
+        { name: "沙县小吃套餐", type: "快餐", taste: ["清淡", "咸"], price: "cheap", desc: "经济实惠，种类丰富", heat: 75, scene: ["单人"] },
+        { name: "牛肉饭", type: "快餐", taste: ["咸", "香"], price: "middle", desc: "大块牛肉，饱腹感十足", heat: 88, scene: ["单人"] },
+        { name: "披萨", type: "快餐", taste: ["咸", "香"], price: "middle", desc: "拉丝芝士，口感丰富", heat: 82, scene: ["双人", "多人"] },
+
+        // 正餐类
+        { name: "番茄鸡蛋面", type: "正餐", taste: ["清淡", "甜"], price: "cheap", desc: "家常味道，暖胃又暖心", heat: 70, scene: ["单人"] },
+        { name: "酸菜鱼", type: "正餐", taste: ["辣", "酸"], price: "middle", desc: "川渝经典，鱼肉鲜嫩，酸辣开胃", heat: 92, scene: ["双人", "多人"] },
+        { name: "红烧肉", type: "正餐", taste: ["甜", "咸"], price: "middle", desc: "肥而不腻，软糯香甜", heat: 85, scene: ["双人", "多人"] },
+        { name: "清蒸鱼", type: "正餐", taste: ["清淡", "鲜"], price: "high", desc: "保留鱼的原汁原味，营养健康", heat: 78, scene: ["双人", "多人"] },
+        { name: "麻辣香锅", type: "正餐", taste: ["辣", "麻"], price: "middle", desc: "自选食材，麻辣过瘾", heat: 94, scene: ["双人", "多人"] },
+        { name: "火锅", type: "正餐", taste: ["辣", "清淡"], price: "high", desc: "多人聚餐首选，热气腾腾", heat: 98, scene: ["多人"] },
+        { name: "烤鸭", type: "正餐", taste: ["咸", "香"], price: "high", desc: "皮脆肉嫩，蘸酱一绝", heat: 91, scene: ["多人"] },
+        { name: "水煮肉片", type: "正餐", taste: ["辣", "麻"], price: "middle", desc: "麻辣鲜香，下饭神器", heat: 87, scene: ["双人", "多人"] },
+
+        // 小吃类
+        { name: "烤冷面", type: "小吃", taste: ["咸", "辣"], price: "cheap", desc: "街头小吃，酱料丰富", heat: 85, scene: ["单人"] },
+        { name: "手抓饼", type: "小吃", taste: ["咸", "香"], price: "cheap", desc: "可加各种配料，早餐佳品", heat: 80, scene: ["单人"] },
+        { name: "臭豆腐", type: "小吃", taste: ["臭", "香", "辣"], price: "cheap", desc: "闻着臭吃着香，长沙特色", heat: 88, scene: ["单人"] },
+        { name: "糖油粑粑", type: "小吃", taste: ["甜"], price: "cheap", desc: "外酥里糯，甜而不腻", heat: 72, scene: ["单人"] },
+        { name: "关东煮", type: "小吃", taste: ["清淡", "咸"], price: "cheap", desc: "多种食材，汤鲜味美", heat: 76, scene: ["单人"] },
+
+        // 烧烤类
+        { name: "烤串", type: "烧烤", taste: ["咸", "辣", "香"], price: "middle", desc: "夜宵首选，搭配啤酒绝了", heat: 93, scene: ["双人", "多人"] },
+        { name: "烤生蚝", type: "烧烤", taste: ["鲜", "咸"], price: "high", desc: "海鲜烧烤，蒜蓉味超香", heat: 89, scene: ["双人", "多人"] },
+        { name: "烤鸡翅", type: "烧烤", taste: ["咸", "香"], price: "middle", desc: "外焦里嫩，腌制入味", heat: 90, scene: ["单人", "双人"] },
+
+        // 甜品类
+        { name: "冰淇淋", type: "甜品", taste: ["甜"], price: "cheap", desc: "清凉解暑，夏日必备", heat: 85, scene: ["单人", "双人"] },
+        { name: "奶茶", type: "甜品", taste: ["甜"], price: "middle", desc: "多种口味可选，休闲饮品", heat: 96, scene: ["单人", "双人"] },
+        { name: "杨枝甘露", type: "甜品", taste: ["甜", "酸"], price: "middle", desc: "港式甜品，清爽不腻", heat: 82, scene: ["单人", "双人"] },
+        { name: "双皮奶", type: "甜品", taste: ["甜", "清淡"], price: "cheap", desc: "奶香浓郁，口感顺滑", heat: 75, scene: ["单人"] },
+        { name: "蛋糕", type: "甜品", taste: ["甜"], price: "middle", desc: "松软香甜，仪式感满满", heat: 80, scene: ["多人"] },
+        { name: "布丁", type: "甜品", taste: ["甜"], price: "cheap", desc: "嫩滑Q弹，奶香十足", heat: 78, scene: ["单人"] },
+
+        // 汤品类
+        { name: "排骨汤", type: "汤品", taste: ["清淡", "鲜"], price: "middle", desc: "营养滋补，暖身养胃", heat: 70, scene: ["单人", "双人"] },
+        { name: "绿豆汤", type: "汤品", taste: ["甜", "清淡"], price: "cheap", desc: "清热解暑，夏季佳品", heat: 65, scene: ["单人"] },
+        { name: "酸辣汤", type: "汤品", taste: ["酸", "辣"], price: "cheap", desc: "开胃暖身，冬天喝超舒服", heat: 78, scene: ["单人"] },
+        { name: "鸡汤", type: "汤品", taste: ["清淡", "鲜"], price: "middle", desc: "滋补养生，汤鲜味美", heat: 72, scene: ["单人", "双人"] },
+        { name: "菌菇汤", type: "汤品", taste: ["清淡", "鲜"], price: "middle", desc: "多种菌菇，营养丰富", heat: 74, scene: ["单人", "双人"] }
+    ];
+
+    // 价格标签映射
+    const priceTags = {
+        "cheap": "经济实惠",
+        "middle": "中等价位",
+        "high": "高端品质"
+    };
+
+    // 本地存储数据
+    let collectionList = JSON.parse(localStorage.getItem('foodCollection')) || [];
+    let historyList = JSON.parse(localStorage.getItem('foodHistory')) || [];
+    let userSettings = JSON.parse(localStorage.getItem('userSettings')) || {
+        tastes: [],
+        price: 'all',
+        scene: '',
+        avoidRepeat: false
+    };
+
+    // 当前选中的美食
+    let currentFood = null;
+
+    // ========== 工具函数 ==========
+    // 显示提示
+    function showToast(text) {
+        const toast = document.getElementById('toast');
+        const toastText = document.getElementById('toast-text');
+        toastText.textContent = text;
+        toast.classList.remove('hidden', 'translate-x-full');
+        toast.classList.add('translate-x-0');
+
+        setTimeout(() => {
+            toast.classList.remove('translate-x-0');
+            toast.classList.add('translate-x-full');
+            setTimeout(() => {
+                toast.classList.add('hidden');
+            }, 300);
+        }, 2000);
+    }
+
+    // 保存到本地存储
+    function saveToLocal() {
+        localStorage.setItem('foodCollection', JSON.stringify(collectionList));
+        localStorage.setItem('foodHistory', JSON.stringify(historyList));
+        localStorage.setItem('userSettings', JSON.stringify(userSettings));
+    }
+
+    // 检查是否已收藏
+    function isCollected(foodName) {
+        return collectionList.some(item => item.name === foodName);
+    }
+
+    // 添加到收藏
+    function addToCollection(food) {
+        if (isCollected(food.name)) {
+            showToast('已收藏过该美食');
+            return false;
+        }
+        collectionList.push(food);
+        saveToLocal();
+        renderCollectionList();
+        showToast('收藏成功');
+        return true;
+    }
+
+    // 从收藏移除
+    function removeFromCollection(foodName) {
+        collectionList = collectionList.filter(item => item.name !== foodName);
+        saveToLocal();
+        renderCollectionList();
+        showToast('已取消收藏');
+    }
+
+    // 添加到历史记录
+    function addToHistory(food) {
+        const now = new Date();
+        const timeStr = now.toLocaleString('zh-CN', {
+            year: 'numeric',
+            month: '2-digit',
+            day: '2-digit',
+            hour: '2-digit',
+            minute: '2-digit'
+        });
+
+        // 检查是否已存在相同记录（避免重复）
+        const exists = historyList.some(item =>
+            item.name === food.name &&
+            item.time.includes(now.toLocaleDateString('zh-CN'))
+        );
+
+        if (!exists) {
+            historyList.unshift({
+                ...food,
+                time: timeStr
+            });
+
+            // 最多保存20条历史
+            if (historyList.length > 20) {
+                historyList = historyList.slice(0, 20);
+            }
+
+            saveToLocal();
+            renderHistoryList();
+        }
+    }
+
+    // 根据用户偏好筛选美食
+    function filterFoodByPreference(foods) {
+        let filtered = [...foods];
+
+        // 口味筛选
+        if (userSettings.tastes.length > 0) {
+            filtered = filtered.filter(food =>
+                food.taste.some(t => userSettings.tastes.includes(t))
+            );
+        }
+
+        // 价格筛选
+        if (userSettings.price !== 'all') {
+            filtered = filtered.filter(food => food.price === userSettings.price);
+        }
+
+        // 场景筛选
+        if (userSettings.scene) {
+            filtered = filtered.filter(food =>
+                food.scene.includes(userSettings.scene)
+            );
+        }
+
+        // 避免重复
+        if (userSettings.avoidRepeat && historyList.length > 0) {
+            const historyNames = historyList.map(item => item.name);
+            filtered = filtered.filter(food =>
+                !historyNames.includes(food.name)
+            );
+        }
+
+        return filtered.length > 0 ? filtered : foods;
+    }
+
+    // 随机推荐美食
+    function randomRecommendFood() {
+        const filteredFoods = filterFoodByPreference(foodDatabase);
+        const randomIndex = Math.floor(Math.random() * filteredFoods.length);
+        const food = filteredFoods[randomIndex];
+        currentFood = food;
+        addToHistory(food);
+        return food;
+    }
+
+    // 渲染排行列表
+    function renderRankList() {
+        const rankList = document.getElementById('rank-list');
+        // 按热度排序取前5
+        const topFoods = [...foodDatabase]
+            .sort((a, b) => b.heat - a.heat)
+            .slice(0, 5);
+
+        let html = '';
+        topFoods.forEach((food, index) => {
+            html += `
+                    <tr class="border-b border-gray-100 hover:bg-gray-50 transition-colors">
+                        <td class="py-3 px-4 font-medium ${index < 3 ? 'text-primary' : 'text-muted'}">
+                            ${index + 1}${index === 0 ? '🥇' : index === 1 ? '🥈' : index === 2 ? '🥉' : ''}
+                        </td>
+                        <td class="py-3 px-4">${food.name}</td>
+                        <td class="py-3 px-4">${food.type}</td>
+                        <td class="py-3 px-4 hidden sm:table-cell">${food.heat}°</td>
+                    </tr>
+                `;
+        });
+
+        rankList.innerHTML = html;
+    }
+
+    // 渲染美食列表
+    function renderFoodList(containerId, foods) {
+        const container = document.getElementById(containerId);
+        container.innerHTML = "";
+
+        if (foods.length === 0) {
+            container.innerHTML = `
+                    <div class="col-span-full text-center py-16">
+                        <div class="w-20 h-20 mx-auto mb-4 rounded-full bg-gray-100 flex items-center justify-center">
+                            <i class="fa-solid fa-utensils text-muted text-3xl"></i>
+                        </div>
+                        <p class="text-muted">暂无相关美食</p>
+                    </div>`;
+            return;
+        }
+
+        foods.forEach(food => {
+            // 随机渐变颜色
+            const gradients = [
+                "from-primary/80 to-secondary/80",
+                "from-blue-500/80 to-purple-500/80",
+                "from-green-500/80 to-teal-500/80",
+                "from-amber-500/80 to-orange-500/80"
+            ];
+            const randomGradient = gradients[Math.floor(Math.random() * gradients.length)];
+
+            const foodCard = document.createElement("div");
+            foodCard.className = "bg-white rounded-xl overflow-hidden shadow-card hover:shadow-card-hover transition-all duration-300 transform hover:-translate-y-1 border border-gray-100";
+            foodCard.innerHTML = `
+                    <div class="h-48 bg-gradient-card ${randomGradient} flex items-center justify-center relative">
+                        <i class="fa-solid fa-utensils text-white text-6xl opacity-80"></i>
+                        <button class="absolute top-3 right-3 w-8 h-8 rounded-full bg-white/20 backdrop-blur-sm flex items-center justify-center text-white hover:bg-white/30 transition-colors collect-btn" data-food='${JSON.stringify(food)}'>
+                            <i class="fa-solid ${isCollected(food.name) ? 'fa-bookmark' : 'fa-bookmark-o'}"></i>
+                        </button>
+                    </div>
+                    <div class="p-6">
+                        <div class="flex justify-between items-start mb-3">
+                            <h3 class="text-xl font-bold text-dark">${food.name}</h3>
+                            <span class="bg-${food.price === 'cheap' ? 'green' : food.price === 'middle' ? 'blue' : 'red'}-100 text-${food.price === 'cheap' ? 'green' : food.price === 'middle' ? 'blue' : 'red'}-600 text-xs px-2 py-1 rounded">${priceTags[food.price]}</span>
+                        </div>
+                        <p class="text-muted text-sm mb-4 line-clamp-2">${food.desc}</p>
+                        <div class="flex flex-wrap gap-2 mb-5">
+                            ${food.taste.map(t => `<span class="bg-gray-100 rounded-full px-2 py-1 text-xs">${t}</span>`).join('')}
+                            <span class="bg-gray-100 rounded-full px-2 py-1 text-xs">${food.type}</span>
+                            <span class="bg-gray-100 rounded-full px-2 py-1 text-xs">热度: ${food.heat}°</span>
+                        </div>
+                        <button class="w-full bg-primary/10 hover:bg-primary/20 text-primary font-medium py-2.5 rounded-lg transition-colors select-food-btn" data-food='${JSON.stringify(food)}'>
+                            选这个
+                        </button>
+                    </div>
+                `;
+            container.appendChild(foodCard);
+        });
+
+        // 绑定选这个按钮事件
+        document.querySelectorAll('.select-food-btn').forEach(btn => {
+            btn.addEventListener('click', function() {
+                const food = JSON.parse(this.dataset.food);
+                currentFood = food;
+                showResultModal(food);
+            });
+        });
+
+        // 绑定收藏按钮事件
+        document.querySelectorAll('.collect-btn').forEach(btn => {
+            btn.addEventListener('click', function(e) {
+                e.stopPropagation();
+                const food = JSON.parse(this.dataset.food);
+                if (isCollected(food.name)) {
+                    removeFromCollection(food.name);
+                    this.innerHTML = '<i class="fa-solid fa-bookmark-o"></i>';
+                } else {
+                    addToCollection(food);
+                    this.innerHTML = '<i class="fa-solid fa-bookmark"></i>';
+                }
+            });
+        });
+    }
+
+    // 渲染收藏列表
+    function renderCollectionList() {
+        const container = document.getElementById('collection-list');
+
+        if (collectionList.length === 0) {
+            container.innerHTML = `
+                    <div class="col-span-full text-center py-16">
+                        <div class="w-20 h-20 mx-auto mb-4 rounded-full bg-gray-100 flex items-center justify-center">
+                            <i class="fa-solid fa-bookmark text-muted text-3xl"></i>
+                        </div>
+                        <p class="text-muted">暂无收藏的美食，快去美食库收藏吧</p>
+                    </div>`;
+            return;
+        }
+
+        renderFoodList('collection-list', collectionList);
+    }
+
+    // 渲染历史列表
+    function renderHistoryList() {
+        const container = document.getElementById('history-list');
+
+        if (historyList.length === 0) {
+            container.innerHTML = `
+                    <tr>
+                        <td colspan="5" class="py-8 text-center text-muted">暂无推荐历史</td>
+                    </tr>`;
+            return;
+        }
+
+        let html = '';
+        historyList.forEach(food => {
+            html += `
+                    <tr class="border-b border-gray-100 hover:bg-gray-50 transition-colors">
+                        <td class="py-3 px-4">${food.name}</td>
+                        <td class="py-3 px-4">${food.type}</td>
+                        <td class="py-3 px-4">${food.taste.join(',')}</td>
+                        <td class="py-3 px-4">${food.time}</td>
+                        <td class="py-3 px-4">
+                            <button class="text-xs text-primary hover:text-primary/80 transition-colors reselect-btn" data-food='${JSON.stringify(food)}'>
+                                再选一次
+                            </button>
+                        </td>
+                    </tr>
+                `;
+        });
+
+        container.innerHTML = html;
+
+        // 绑定再选一次按钮
+        document.querySelectorAll('.reselect-btn').forEach(btn => {
+            btn.addEventListener('click', function() {
+                const food = JSON.parse(this.dataset.food);
+                currentFood = food;
+                showResultModal(food);
+            });
+        });
+    }
+
+    // 显示推荐结果弹窗
+    function showResultModal(food) {
+        const modal = document.getElementById('result-modal');
+        const modalContent = document.getElementById('modal-content');
+        const foodName = document.getElementById('modal-food-name');
+        const foodDesc = document.getElementById('modal-food-desc');
+        const foodTags = document.getElementById('modal-food-tags');
+        const collectBtn = document.getElementById('collect-food');
+
+        foodName.textContent = `推荐：${food.name}`;
+        foodDesc.textContent = food.desc;
+
+        // 更新收藏按钮状态
+        if (isCollected(food.name)) {
+            collectBtn.innerHTML = '<i class="fa-solid fa-bookmark mr-2"></i>已收藏';
+            collectBtn.classList.add('bg-primary/10');
+        } else {
+            collectBtn.innerHTML = '<i class="fa-solid fa-bookmark mr-2"></i>收藏';
+            collectBtn.classList.remove('bg-primary/10');
+        }
+
+        // 生成标签
+        let tagsHtml = '';
+        tagsHtml += `<span class="bg-gray-100 rounded-full px-3 py-1 text-sm">#${food.type}</span>`;
+        food.taste.forEach(t => {
+            tagsHtml += `<span class="bg-gray-100 rounded-full px-3 py-1 text-sm">#${t}</span>`;
+        });
+        tagsHtml += `<span class="bg-gray-100 rounded-full px-3 py-1 text-sm">#${priceTags[food.price]}</span>`;
+        foodTags.innerHTML = tagsHtml;
+
+        // 显示弹窗
+        modal.classList.remove('hidden');
+        setTimeout(() => {
+            modalContent.classList.remove('scale-95', 'opacity-0');
+            modalContent.classList.add('scale-100', 'opacity-100');
+        }, 10);
+
+        // 绑定收藏按钮事件
+        collectBtn.onclick = function() {
+            if (isCollected(food.name)) {
+                showToast('已收藏过该美食');
+                return;
+            }
+            addToCollection(food);
+            collectBtn.innerHTML = '<i class="fa-solid fa-bookmark mr-2"></i>已收藏';
+            collectBtn.classList.add('bg-primary/10');
+        };
+
+        // 关闭按钮事件
+        document.getElementById('close-modal').onclick = hideResultModal;
+    }
+
+    // 隐藏弹窗
+    function hideResultModal() {
+        const modal = document.getElementById('result-modal');
+        const modalContent = document.getElementById('modal-content');
+
+        modalContent.classList.remove('scale-100', 'opacity-100');
+        modalContent.classList.add('scale-95', 'opacity-0');
+
+        setTimeout(() => {
+            modal.classList.add('hidden');
+        }, 300);
+    }
+
+    // 应用筛选条件
+    function applyFilters() {
+        const typeFilter = document.querySelector('.filter-btn.active').dataset.filter;
+        const priceFilter = document.getElementById('price-filter').value;
+        const tasteFilter = document.getElementById('taste-filter').value;
+
+        let filteredFoods = [...foodDatabase];
+
+        // 类型筛选
+        if (typeFilter !== 'all') {
+            filteredFoods = filteredFoods.filter(food => food.type === typeFilter);
+        }
+
+        // 价格筛选
+        if (priceFilter !== 'all') {
+            filteredFoods = filteredFoods.filter(food => food.price === priceFilter);
+        }
+
+        // 口味筛选
+        if (tasteFilter !== 'all') {
+            filteredFoods = filteredFoods.filter(food => food.taste.includes(tasteFilter));
+        }
+
+        renderFoodList('food-library-list', filteredFoods);
+    }
+
+    // 搜索美食
+    function searchFood(keyword) {
+        if (!keyword.trim()) {
+            renderFoodList('food-library-list', foodDatabase);
+            return;
+        }
+
+        const keywordLower = keyword.toLowerCase();
+        const results = foodDatabase.filter(food =>
+            food.name.toLowerCase().includes(keywordLower) ||
+            food.type.toLowerCase().includes(keywordLower) ||
+            food.taste.some(t => t.toLowerCase().includes(keywordLower)) ||
+            food.desc.toLowerCase().includes(keywordLower)
+        );
+
+        renderFoodList('food-library-list', results);
+        showToast(`找到 ${results.length} 个相关美食`);
+    }
+
+    // 加载用户设置
+    function loadUserSettings() {
+        // 加载口味偏好
+        document.getElementById('taste-spicy').checked = userSettings.tastes.includes('辣');
+        document.getElementById('taste-sweet').checked = userSettings.tastes.includes('甜');
+        document.getElementById('taste-salty').checked = userSettings.tastes.includes('咸');
+        document.getElementById('taste-sour').checked = userSettings.tastes.includes('酸');
+        document.getElementById('taste-light').checked = userSettings.tastes.includes('清淡');
+
+        // 加载价格偏好
+        document.getElementById('price-prefer').value = userSettings.price;
+
+        // 加载场景偏好
+        if (userSettings.scene) {
+            if (userSettings.scene === '单人') document.getElementById('scene-single').checked = true;
+            if (userSettings.scene === '双人') document.getElementById('scene-double').checked = true;
+            if (userSettings.scene === '多人') document.getElementById('scene-group').checked = true;
+        }
+
+        // 加载避免重复设置
+        document.getElementById('avoid-repeat').checked = userSettings.avoidRepeat;
+    }
+
+    // ========== 页面逻辑 ==========
+    document.addEventListener('DOMContentLoaded', function() {
+        // 1. 导航栏滚动效果
+        window.addEventListener('scroll', function() {
+            const navbar = document.getElementById('navbar');
+            if (window.scrollY > 50) {
+                navbar.classList.add('py-3', 'shadow');
+                navbar.classList.remove('py-4');
+            } else {
+                navbar.classList.add('py-4');
+                navbar.classList.remove('py-3', 'shadow');
+            }
+        });
+
+        // 2. 移动端菜单切换
+        document.getElementById('mobile-menu-btn').addEventListener('click', function() {
+            const mobileMenu = document.getElementById('mobile-menu');
+            mobileMenu.classList.toggle('hidden');
+        });
+
+        // 3. 搜索功能
+        document.getElementById('search-btn').addEventListener('click', function() {
+            document.getElementById('search-modal').classList.remove('hidden');
+            document.getElementById('search-input').focus();
+        });
+
+        document.getElementById('close-search').addEventListener('click', function() {
+            document.getElementById('search-modal').classList.add('hidden');
+        });
+
+        document.getElementById('do-search').addEventListener('click', function() {
+            const keyword = document.getElementById('search-input').value;
+            searchFood(keyword);
+            document.getElementById('search-modal').classList.add('hidden');
+        });
+
+        // 热门搜索标签点击
+        document.querySelectorAll('.search-hot-tag').forEach(tag => {
+            tag.addEventListener('click', function() {
+                const keyword = this.dataset.tag;
+                document.getElementById('search-input').value = keyword;
+                searchFood(keyword);
+                document.getElementById('search-modal').classList.add('hidden');
+            });
+        });
+
+        // 搜索回车提交
+        document.getElementById('search-input').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                const keyword = this.value;
+                searchFood(keyword);
+                document.getElementById('search-modal').classList.add('hidden');
+            }
+        });
+
+        // 4. 初始化热门排行
+        renderRankList();
+
+        // 5. 初始化热门推荐（随机8个）
+        const shuffledFoods = [...foodDatabase].sort(() => 0.5 - Math.random()).slice(0, 8);
+        renderFoodList('recommend-food-list', shuffledFoods);
+
+        // 6. 初始化美食库
+        renderFoodList('food-library-list', foodDatabase);
+
+        // 7. 初始化收藏列表
+        renderCollectionList();
+
+        // 8. 初始化历史记录
+        renderHistoryList();
+
+        // 9. 加载用户设置
+        loadUserSettings();
+
+        // 10. 筛选按钮事件
+        document.querySelectorAll('.filter-btn').forEach(btn => {
+            btn.addEventListener('click', function() {
+                // 切换激活状态
+                document.querySelectorAll('.filter-btn').forEach(b => {
+                    b.classList.remove('active', 'bg-primary', 'text-white');
+                    b.classList.add('bg-white', 'text-dark');
+                });
+                this.classList.add('active', 'bg-primary', 'text-white');
+                this.classList.remove('bg-white', 'text-dark');
+
+                // 应用筛选
+                applyFilters();
+            });
+        });
+
+        // 价格和口味筛选事件
+        document.getElementById('price-filter').addEventListener('change', applyFilters);
+        document.getElementById('taste-filter').addEventListener('change', applyFilters);
+
+        // 11. 随机推荐按钮事件
+        document.getElementById('random-recommend-btn').addEventListener('click', function() {
+            const recommendedFood = randomRecommendFood();
+            showResultModal(recommendedFood);
+        });
+
+        // 12. 快速选择分类事件
+        document.querySelectorAll('[data-type]').forEach(item => {
+            item.addEventListener('click', function() {
+                const type = this.dataset.type;
+                const filteredFoods = foodDatabase.filter(food => food.type === type);
+                const randomFood = filteredFoods[Math.floor(Math.random() * filteredFoods.length)];
+                currentFood = randomFood;
+                addToHistory(randomFood);
+                showResultModal(randomFood);
+            });
+        });
+
+        // 13. 清空历史记录
+        document.getElementById('clear-history').addEventListener('click', function() {
+            if (confirm('确定要清空所有历史记录吗？')) {
+                historyList = [];
+                saveToLocal();
+                renderHistoryList();
+                showToast('历史记录已清空');
+            }
+        });
+
+        // 14. 保存用户设置
+        document.getElementById('save-settings').addEventListener('click', function() {
+            // 收集口味偏好
+            const tastes = [];
+            if (document.getElementById('taste-spicy').checked) tastes.push('辣');
+            if (document.getElementById('taste-sweet').checked) tastes.push('甜');
+            if (document.getElementById('taste-salty').checked) tastes.push('咸');
+            if (document.getElementById('taste-sour').checked) tastes.push('酸');
+            if (document.getElementById('taste-light').checked) tastes.push('清淡');
+
+            // 收集价格偏好
+            const price = document.getElementById('price-prefer').value;
+
+            // 收集场景偏好
+            let scene = '';
+            if (document.getElementById('scene-single').checked) scene = '单人';
+            if (document.getElementById('scene-double').checked) scene = '双人';
+            if (document.getElementById('scene-group').checked) scene = '多人';
+
+            // 收集避免重复设置
+            const avoidRepeat = document.getElementById('avoid-repeat').checked;
+
+            // 保存设置
+            userSettings = { tastes, price, scene, avoidRepeat };
+            saveToLocal();
+            showToast('设置保存成功');
+        });
+
+        // 15. 点击空白处关闭弹窗
+        document.getElementById('result-modal').addEventListener('click', function(e) {
+            if (e.target === this) {
+                hideResultModal();
+            }
+        });
+
+        // 16. 阻止弹窗内部点击冒泡
+        document.getElementById('modal-content').addEventListener('click', function(e) {
+            e.stopPropagation();
+        });
+    });
+</script>
+</body>
+</html>
